@@ -123,6 +123,16 @@ mapping — skews earlier-stage/venture than most buyout targets.
 **Primarily used by:** Value Creation, Screening (only for younger/growth
 targets where this genuinely adds coverage Capital IQ/PitchBook don't).
 
+### VC track: university-research sources (see `knowledge/vc/public-record-pulls.md`)
+**Best for:** finding and checking early university technology.
+**Specific pulls to request:**
+- A **Deep Scout export** (internal) filtered by sector and university, ideally with inventor, assignee, patent number and date columns, to build the candidate pool.
+- A **Google Patents / Justia inventor and assignee search plus a USPTO assignment-database lookup** for Gate 1 (who owns it, what is filed, priority date).
+- An **SBIR.gov / NSF / NIH / DOE award search** for grant evidence of live work and commercialisation intent.
+- An **arXiv / chemRxiv preprint search** for the frontier before any patent.
+- A **PitchBook or Crunchbase company search** for competitors' latest financings, and a second independent market study for the market-size cross-check.
+**Primarily used by:** VC Sourcing, Screening, Diligence, Call Prep Agents.
+
 ## What this directory does not do
 
 Does not tell an agent to pull data reflexively — per

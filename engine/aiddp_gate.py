@@ -9,7 +9,10 @@ script.
 
 What it enforces
 -----------------
-Phase-level gating only (Screening -> Underwriting -> Thesis -> Monitoring).
+Phase-level gating only. Two tracks exist (see TRACKS below): the private-equity
+track (Screening -> Underwriting -> Thesis -> Monitoring, the default) and the
+venture sourcing track (Sourcing -> Screening -> Diligence -> Outreach -> Call
+-> Decision).
 It does NOT enforce the finer-grained within-phase stage dependencies
 documented in stages/underwriting.md (e.g. that the `underwriting` stage
 needs `financial-diligence` output) -- that level of enforcement isn't built
@@ -63,7 +66,17 @@ import sys
 import time
 from pathlib import Path
 
-PHASES = ["screening", "underwriting", "thesis", "monitoring"]
+# Each engagement follows one "track" -- a fixed, ordered list of phases.
+# "pe" is the original private-equity track and stays the default so every
+# existing engagement (whose state.json has no "track" key) behaves exactly
+# as before. "vc" is the venture sourcing track (see stages/vc/pipeline.md).
+TRACKS = {
+    "pe": ["screening", "underwriting", "thesis", "monitoring"],
+    "vc": ["sourcing", "screening", "diligence", "outreach", "call", "decision"],
+}
+DEFAULT_TRACK = "pe"
+PHASES = TRACKS[DEFAULT_TRACK]  # kept for backwards compatibility (aiddp_new_deal.py imports it)
+ALL_PHASES = sorted({p for phases in TRACKS.values() for p in phases})
 STATE_DIRNAME = ".aiddp"
 STATE_FILENAME = "state.json"
 STATE_MD_FILENAME = "aiddp-state.md"
@@ -77,10 +90,17 @@ def state_md_file(root: Path) -> Path:
     return root / STATE_MD_FILENAME
 
 
-def default_state() -> dict:
+def phases_of(state: dict) -> list:
+    """The ordered phase list for this engagement's track (PE if unset)."""
+    return TRACKS[state.get("track", DEFAULT_TRACK)]
+
+
+def default_state(track: str = DEFAULT_TRACK) -> dict:
+    phases = TRACKS[track]
     return {
-        "current_phase": PHASES[0],
-        "gates": {p: {"approved": False, "approved_at": None, "note": None, "method": None} for p in PHASES},
+        "track": track,
+        "current_phase": phases[0],
+        "gates": {p: {"approved": False, "approved_at": None, "note": None, "method": None} for p in phases},
         "log": [],
     }
 
@@ -118,7 +138,9 @@ def render_state_md(state: dict) -> str:
     person (or a professor) would want to open, versus state.json which
     nobody should have to read directly. Regenerated on every save; never
     hand-edited."""
+    phases = phases_of(state)
     lines = ["# AI-DDP Engagement State", ""]
+    lines.append(f"**Track:** {state.get('track', DEFAULT_TRACK)}")
     lines.append(f"**Current phase:** {state['current_phase']}")
     if state["log"]:
         lines.append(f"**Last updated:** {state['log'][-1]['ts']}")
@@ -126,7 +148,7 @@ def render_state_md(state: dict) -> str:
 
     lines.append("## Gates")
     lines.append("")
-    for p in PHASES:
+    for p in phases:
         g = state["gates"][p]
         if g["approved"]:
             method_note = f" via {g['method']}" if g.get("method") else ""
@@ -141,7 +163,7 @@ def render_state_md(state: dict) -> str:
     lines.append("Most recent logged summary per phase (see the full Audit Log below for")
     lines.append("everything, in order):")
     lines.append("")
-    for p in PHASES:
+    for p in phases:
         phase_entries = [e for e in state["log"] if e.get("phase") == p]
         # Prefer the most recent entry that isn't one of the engine's own
         # auto-generated bookkeeping messages, so a real work summary isn't
@@ -176,8 +198,8 @@ def cmd_init(args) -> int:
     if f.exists() and not args.force:
         print(f"State already exists at {f} (use --force to reset).", file=sys.stderr)
         return 1
-    state = default_state()
-    append_log(state, f"Engagement initialized at {root}")
+    state = default_state(args.track)
+    append_log(state, f"Engagement initialized at {root} (track: {args.track})")
     save_state(root, state)
     print(f"Initialized AI-DDP engagement state at {f}")
     return 0
@@ -187,9 +209,10 @@ def cmd_status(args) -> int:
     root = Path(args.root).resolve()
     state = load_state(root)
     print(f"Engagement root: {root}")
+    print(f"Track:           {state.get('track', DEFAULT_TRACK)}")
     print(f"Current phase:   {state['current_phase']}")
     print("Gates:")
-    for p in PHASES:
+    for p in phases_of(state):
         g = state["gates"][p]
         mark = "APPROVED" if g["approved"] else "pending"
         detail = f" (at {g['approved_at']})" if g["approved"] else ""
@@ -201,9 +224,12 @@ def cmd_approve(args) -> int:
     root = Path(args.root).resolve()
     state = load_state(root)
     phase = args.phase
+    phases = phases_of(state)
 
-    if phase not in PHASES:
-        print(f"Unknown phase '{phase}'. Valid phases: {', '.join(PHASES)}", file=sys.stderr)
+    if phase not in phases:
+        print(f"Unknown phase '{phase}' for this engagement's "
+              f"'{state.get('track', DEFAULT_TRACK)}' track. Valid phases: {', '.join(phases)}",
+              file=sys.stderr)
         return 1
 
     if args.chat:
@@ -234,9 +260,9 @@ def cmd_approve(args) -> int:
     state["gates"][phase]["method"] = "chat" if args.chat else "terminal"
     append_log(state, f"Gate '{phase}' approved. Note: {note}", phase=phase)
 
-    idx = PHASES.index(phase)
-    if idx + 1 < len(PHASES):
-        state["current_phase"] = PHASES[idx + 1]
+    idx = phases.index(phase)
+    if idx + 1 < len(phases):
+        state["current_phase"] = phases[idx + 1]
         append_log(state, f"Advanced current phase to '{state['current_phase']}'", phase=phase)
 
     save_state(root, state)
@@ -247,31 +273,43 @@ def cmd_approve(args) -> int:
 def cmd_log(args) -> int:
     root = Path(args.root).resolve()
     state = load_state(root)
+    if args.phase is not None and args.phase not in phases_of(state):
+        print(f"Unknown phase '{args.phase}' for this engagement's track. "
+              f"Valid phases: {', '.join(phases_of(state))}", file=sys.stderr)
+        return 1
     append_log(state, args.event, phase=args.phase)
     save_state(root, state)
     print("Logged.")
     return 0
 
 
-def phase_for_path(path: str) -> str | None:
+def phase_for_path(path: str, phases: list | None = None) -> str | None:
     """Return the phase name if `path` looks like it's under
-    <engagement>/<phase>/..., else None."""
+    <engagement>/<phase>/..., else None. `phases` is the active track's phase
+    list (defaults to the PE track)."""
+    phases = phases if phases is not None else PHASES
     parts = Path(path).parts
     for part in parts:
-        if part.lower() in PHASES:
+        if part.lower() in phases:
             return part.lower()
     return None
 
 
 def check_write(root: Path, path: str) -> tuple[bool, str]:
     """Returns (allowed, message)."""
-    phase = phase_for_path(path)
+    # The active track decides which folder names count as phases. Before an
+    # engagement exists (no state file) fall back to the default track.
+    f = state_file(root)
+    track_phases = PHASES
+    if f.exists():
+        track_phases = phases_of(json.loads(f.read_text(encoding="utf-8")))
+    phase = phase_for_path(path, track_phases)
     if phase is None:
         # Not writing into a recognized phase directory -- not this engine's concern.
         return True, ""
     state = load_state(root)
-    idx = PHASES.index(phase)
-    for earlier in PHASES[:idx]:
+    idx = track_phases.index(phase)
+    for earlier in track_phases[:idx]:
         if not state["gates"][earlier]["approved"]:
             return False, (
                 f"Blocked: writing into '{phase}/' requires the '{earlier}' gate "
@@ -317,9 +355,10 @@ def cmd_hook_sessionstart(args) -> int:
     state = json.loads(f.read_text(encoding="utf-8"))
     lines = [
         "AI-DDP engagement state (from .aiddp/state.json):",
+        f"  Track: {state.get('track', DEFAULT_TRACK)}",
         f"  Current phase: {state['current_phase']}",
     ]
-    for p in PHASES:
+    for p in phases_of(state):
         g = state["gates"][p]
         mark = "approved" if g["approved"] else "pending"
         lines.append(f"    {p}: {mark}" + (f" ({g['approved_at']})" if g["approved"] else ""))
@@ -357,6 +396,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sp = sub.add_parser("init", help="Initialize engagement state")
+    sp.add_argument("--track", default=DEFAULT_TRACK, choices=sorted(TRACKS),
+                     help="Which phase track this engagement follows (default: pe)")
     sp.add_argument("--force", action="store_true", help="Reset existing state")
     sp.set_defaults(func=cmd_init)
 
@@ -364,7 +405,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_status)
 
     sp = sub.add_parser("approve", help="Approve a phase's gate")
-    sp.add_argument("phase", choices=PHASES)
+    sp.add_argument("phase", choices=ALL_PHASES)
     sp.add_argument("--note", default=None)
     sp.add_argument("--chat", action="store_true",
                      help="Record an approval given in conversation rather than at a terminal")
@@ -379,7 +420,7 @@ def build_parser() -> argparse.ArgumentParser:
              "include Fossil/Movado')",
     )
     sp.add_argument("event")
-    sp.add_argument("--phase", default=None, choices=PHASES,
+    sp.add_argument("--phase", default=None, choices=ALL_PHASES,
                      help="Which phase this entry belongs to (default: current phase)")
     sp.set_defaults(func=cmd_log)
 
