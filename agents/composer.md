@@ -54,6 +54,12 @@ widen-search action is legitimately in progress vs. stalled),
    `composer/gate-state-protocol.md` for exactly what that distinction
    means in practice.
 
+6. **Tracks.** Engagements have a `track` in `.aiddp/state.json`. The `pe`
+   track follows rule 1 above. The `vc` track follows `stages/vc/pipeline.md`:
+   sourcing -> screening -> diligence -> outreach -> call -> decision, with a
+   human gate at every phase and no Monitoring loop; the VC agents live in
+   `agents/vc/`. Apply every rule above to whichever track the engagement uses.
+
 ## Escalate to human when
 
 - A gate's prerequisites can't be confirmed complete.

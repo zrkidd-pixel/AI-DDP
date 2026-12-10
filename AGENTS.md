@@ -83,6 +83,31 @@ If no `.aiddp/state.json` exists yet:
    running it yourself is fine, it's not a gate-approval action).
 3. Begin at the Screening phase per `agents/screening-agent.md`.
 
+## VC track (venture sourcing)
+
+If the user asks for the **VC / venture sourcing** track (e.g., "using the
+AI-DDP VC track...", "act as the VC Sourcing Agent", "screen this Deep Scout
+batch"), the same bootstrap applies with these differences:
+
+- Check `.aiddp/state.json`: its `track` field is `vc`. New engagement:
+  `python <path-to-this-repo>/engine/aiddp_new_deal.py <deal-folder> --track vc`.
+- The phases are, in order: **sourcing, screening, diligence, outreach, call,
+  decision**. **Every phase has a human gate.** Read `stages/vc/pipeline.md`
+  and the agent file for the current phase in `agents/vc/` in full, plus every
+  `knowledge/vc/` file it references, before substantive work.
+- The VC mandate is `knowledge/vc/fund-mandate.md` (copied into the deal as
+  `fund-mandate.md`), not the PE one.
+- The method is the fund's *Sourcing and Diligence Method* guide, encoded in
+  `knowledge/vc/`. **Gates vs. preferences** (`knowledge/vc/gates-and-preferences.md`)
+  is the single most important rule: a preference is never a gate.
+- **You gather and draft; a person verifies.** Everything you gather is
+  `[unverified]` until a human clears it (`knowledge/vc/verification-gate.md`).
+  You never send outreach and never run the call.
+- Deep Scout exports go in `<deal>/sourcing/deep-scout-exports/`; use
+  `engine/vc_deepscout_ingest.py` for the mechanical filters.
+- Approval rules (never self-approve; `--chat` only with the human's own
+  words quoted) and logging (`log "<summary>" --phase <phase>`) are exactly as above.
+
 ## What this file is not
 
 This file is a bootstrapping aid, not the substance. The actual rules,

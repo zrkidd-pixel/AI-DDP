@@ -1,0 +1,27 @@
+{
+  "_comment": "Column aliases and heuristics for engine/vc_deepscout_ingest.py. Edit THIS file when the real Deep Scout export is seen; the code does not need to change. Matching is case-insensitive on trimmed header text.",
+  "fields": {
+    "id": ["id", "record id", "tech id", "uid"],
+    "title": ["title", "technology", "name", "tech title"],
+    "university": ["university", "institution", "school", "organization", "organisation"],
+    "university_code": ["university code", "uni code", "code", "school code"],
+    "country": ["country", "nation", "location country"],
+    "location": ["location", "city"],
+    "sector": ["sector", "category", "domain"],
+    "subcategory": ["subcategory", "sub-category", "sub category", "subsector"],
+    "type": ["type", "record type", "kind"],
+    "inventors": ["inventors", "inventor", "pi", "principal investigator", "authors", "researchers"],
+    "assignee": ["assignee", "owner", "applicant"],
+    "patent_number": ["patent number", "patent no", "patent id", "publication number"],
+    "date": ["date", "filing date", "priority date", "published", "publication date", "added"],
+    "url": ["url", "link", "source url"],
+    "abstract": ["abstract", "summary", "description"]
+  },
+  "scope_kill_sectors": ["biotech", "biotechnology", "therapeutics"],
+  "scope_kill_subcategory_keywords": ["gene & cell therapy", "gene therapy", "cell therapy", "therapeutic", "oncology", "drug delivery", "vaccine", "antibody"],
+  "scope_escalate_sectors": ["health", "ai / ml", "ai/ml", "ai", "software"],
+  "geo_excluded_countries": ["china", "hong kong", "macau", "iran", "russia", "belarus", "north korea", "syria", "cuba", "myanmar", "venezuela", "sudan"],
+  "geo_excluded_name_keywords": ["china", "chinese", "beijing", "shanghai", "tsinghua", "peking", "fudan", "zhejiang", "wuhan", "nanjing", "tianjin", "shenzhen", "guangzhou", "xi'an", "xian", "chengdu", "harbin", "dalian", "hong kong", "iran", "tehran", "sharif", "russia", "moscow", "st. petersburg", "novosibirsk", "tomsk", "skolkovo", "east china", "south china", "north china", "central south"],
+  "geo_excluded_code_prefixes": ["DUT", "ECNU", "ECUST", "ZJU", "SJTU", "THU", "PKU", "FDU", "HIT", "NJU", "WHU", "USTC", "SCUT", "SYSU"],
+  "_note": "geo_* name/code heuristics are a first-pass SUSPECT filter only. A match puts a record in the 'geo-suspected' bucket with its reason, for a human to confirm; it is never silently dropped and never treated as proof of nationality of the owner of the rights."
+}

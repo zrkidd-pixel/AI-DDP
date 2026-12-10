@@ -14,6 +14,7 @@ phase, and every decision is saved so the work can be reviewed later.**
 - [Quick start](#quick-start)
 - [The four phases](#the-four-phases)
 - [The 14 agents](#the-14-agents)
+- [VC track: venture sourcing](#vc-track-venture-sourcing-university-research)
 - [Extensions: opt-in depth for situational deals](#extensions-opt-in-depth-for-situational-deals)
 - [Tenets](#tenets)
 - [Repository map](#repository-map)
@@ -156,6 +157,39 @@ just implied by other KPIs).
 
 ---
 
+## VC track: venture sourcing (university research)
+
+AI-DDP has a second track for **venture sourcing of early university
+research**, built from the fund's *Sourcing and Diligence Method*. Same
+engine, same human-gate discipline, different phases and agents. The PE
+track above is unchanged and remains the default.
+
+| Phase | Answers | Agent |
+|---|---|---|
+| **Sourcing** | *What raw candidates exist for this thesis?* (Deep Scout exports, geography and scope filters, counts at every step) | `agents/vc/sourcing-agent.md` |
+| **Screening** | *Kill, Monitor or Full screen? Then Advance, Watch or Pass against six gates* | `agents/vc/screening-agent.md` |
+| **Diligence** | *Can we defend a verdict?* One deal packet, plus the mandatory verification gate | `agents/vc/diligence-agent.md` |
+| **Outreach** | *First email*: resolve everything public, ask only the two questions that cannot be looked up | `agents/vc/outreach-agent.md` |
+| **Call** | *Docket, one-page call card, call note* ("no card, no call") | `agents/vc/call-prep-agent.md` |
+| **Decision** | *Verdict, revival trigger, one lesson routed back into the method* | `agents/vc/decision-lessons-agent.md` |
+
+Plus an always-on `agents/vc/verification-agent.md`. **Every phase has a
+human approval gate.** The agents gather and draft; **a person verifies**
+every named fact, and a person sends the email and runs the call.
+
+```
+python <path-to-AI-DDP>/engine/aiddp_new_deal.py <deal-folder> --track vc --harness claude-code
+```
+
+Then: *"Using the AI-DDP VC track, act as the Sourcing Agent."* Drop Deep
+Scout CSV exports in `<deal-folder>/sourcing/deep-scout-exports/` and run
+`engine/vc_deepscout_ingest.py` for the mechanical filters. Start with
+`stages/vc/pipeline.md`; the method itself lives in `knowledge/vc/`
+(start at `gates-and-preferences.md`, the rule that matters most: **a
+preference is never a gate**).
+
+---
+
 ## Extensions: opt-in depth for situational deals
 
 Not every deal needs cross-border tax structuring, ESG-mandate compliance,
@@ -207,6 +241,10 @@ AI-DDP/
   CLAUDE.md / AGENTS.md         <- entry points auto-loaded by Claude Code / Codex
   .kiro/steering/ai-ddp.md      <- entry point auto-loaded by Kiro
   agents/                       <- one rule file per agent (14 files)
+  agents/vc/                    <- VC track: 6 phase agents + verification
+  knowledge/vc/                 <- VC track method (gates, tiers, templates, Deep Scout)
+  stages/vc/pipeline.md         <- VC track phase map and gates
+  engine/vc_deepscout_ingest.py <- Deep Scout export filter (VC sourcing)
   knowledge/                    <- the reference material each agent reads
   stages/                       <- the dependency graph, phase by phase
   engine/aiddp_gate.py          <- the gate-enforcement engine

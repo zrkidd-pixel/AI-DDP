@@ -86,3 +86,21 @@ exact `.kiro/agents/`/hook field names), the repo says so explicitly rather
 than guessing and hoping. This matters more than it might seem: a framework
 about not trusting unsourced claims should not itself ship unsourced claims
 about its own mechanics.
+
+## Tracks: how the VC track shares the engine
+
+`aiddp_gate.py` holds a `TRACKS` map (`pe`, `vc`) from track name to an
+ordered phase list. An engagement's `.aiddp/state.json` records its
+`track`; a state file without the key is treated as `pe`, so existing
+engagements are unaffected. Gate-checking, the PreToolUse hook, `status`,
+`approve` and the rendered `aiddp-state.md` all resolve phases from the
+engagement's own track. The folder name decides which phase a write
+belongs to, so two tracks sharing the name `screening` is safe: only the
+active track's names are recognised.
+
+What is enforced for VC is the same as for PE and no more: phase-level
+write blocking and human-only approval. Per-candidate rules (gates vs
+preferences, the verification gate, "agent never sends") are
+documented agent rules, not code. `vc_deepscout_ingest.py` is the one piece
+of VC-specific code: deterministic, reconciles its counts, and never drops
+a record without writing it to a log.
